@@ -3,6 +3,10 @@
 This is a full Kubernetes cluster declared in Nix. Step one is running it locally on
 QEMU VMs after that, I will use Terraform to deploy the same configs to a cloud provider.
 
+## Requirements
+
+Nix with flakes enabled.
+
 ```sh
 nix run .#kube1                  # terminal 1: control plane + node ("master")
 nix run .#kube2                  # terminal 2: worker ("worker")
