@@ -1,14 +1,36 @@
 { config, pkgs, ... }:
+let
+  cluster = import ../cluster.nix;
+in
 {
+
+  system.stateVersion = "26.11";
+
+  networking.extraHosts = "${cluster.masterIP} ${cluster.masterHostname}";
+
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = true;
   };
 
-  users.users.enigma = {
-    isNormalUser = true;
-    extraGroups = [ "wheel" ];
-    hashedPassword = "$6$JwI8ynLUBYI0Vi1b$fQ5YfmXCIlbzr.BKYxkVwDfX0v5Ecf.q8d2d4mFPCOwkHFnQ4k4pp2Pctl8is0//FCR65xCoMlApyuc6fv4Kv0";
+
+  environment.systemPackages = with pkgs; [
+    net-tools
+    kompose
+    kubectl
+    kubernetes
+  ];
+
+
+  services.kubernetes = {
+    masterAddress = cluster.masterHostname;
+    apiserverAddress = "https://${cluster.masterHostname}:${toString cluster.apiserverPort}";
+    easyCerts = true;
+
+    addons.dns.enable = true;
+
+    kubelet.extraOpts = "--fail-swap-on=false";
   };
 
+  
 }

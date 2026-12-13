@@ -9,27 +9,34 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      mkHost = name: nixpkgs.lib.nixosSystem {
+        inherit system;
+        modules = [
+          ./nix/modules/common.nix
+          ./nix/hosts/${name}.nix
+        ];
+      };
     in
     {
-      nixosConfigurations.vm1 = nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [
-          ./nix/modules/common.nix
-          ./nix/hosts/vm1.nix
-        ];
+      nixosConfigurations = {
+        kube1 = mkHost "kube1";
+        kube2 = mkHost "kube2";
       };
 
-      nixosConfigurations.vm2 = nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [
-          ./nix/modules/common.nix
-          ./nix/hosts/vm2.nix
-        ];
+      packages.${system} = let
+        kube1 = self.nixosConfigurations.kube1.config.system.build.vm;
+        kube2 = self.nixosConfigurations.kube2.config.system.build.vm;
+      in
+      {
+        inherit kube1;
+        inherit kube2;
+        cluster = pkgs.linkFarm "cluster" {
+
+          inherit kube1; 
+          inherit kube2;
+        
+        };
       };
 
-      packages.${system}.all-vms = pkgs.linkFarm "all-vms" {
-        vm1 = self.nixosConfigurations.vm1.config.system.build.vm;
-        vm2 = self.nixosConfigurations.vm2.config.system.build.vm;
-      };
     };
 }
